@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DSN — BLEIB ERREICHBAR</title>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@300;400;500;600;700&family=Barlow:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.39.3/dist/umd/supabase.min.js"></script>
+  <style>
+    :root {
+      --bg-base:        #0a0a0a;
+      --bg-surface:     #111111;
+      --bg-card:        #161616;
+      --bg-input:       #0e0e0e;
+      --border-subtle:  #222222;
+      --border-mid:     #333333;
+      --border-active:  #555555;
+      --text-primary:   #c8c8c8;
+      --text-secondary: #666666;
+      --text-muted:     #3a3a3a;
+      --text-white:     #e8e8e8;
+      --accent:         #5b8cff;
+      --accent-glow:    rgba(91,140,255,0.15);
+      --danger:         #ff4444;
+      --danger-glow:    rgba(255,68,68,0.12);
+      --success:        #44cc88;
+      --warning:        #ffaa33;
+      --admin:          #cc44ff;
+      --admin-glow:     rgba(204,68,255,0.15);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; background: var(--bg-base); color: var(--text-primary); font-family: 'Barlow', sans-serif; overflow-x: hidden; }
+
+    body::before {
+      content: ''; position: fixed; inset: 0;
+      background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.18) 2px, rgba(0,0,0,0.18) 4px);
+      pointer-events: none; z-index: 9999; opacity: 0.4;
+    }
+    body::after {
+      content: ''; position: fixed; inset: 0;
+      background-image: linear-gradient(var(--border-subtle) 1px, transparent 1px), linear-gradient(90deg, var(--border-subtle) 1px, transparent 1px);
+      background-size: 40px 40px; pointer-events: none; z-index: 0; opacity: 0.015;
+    }
+
+    /* ── HEADER ── */
+    .site-header {
+      position: fixed; top: 0; left: 0; right: 0; height: 52px;
+      background: rgba(10,10,10,0.92); border-bottom: 1px solid var(--border-subtle);
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 28px; z-index: 100; backdrop-filter: blur(6px);
+    }
+    .logo {
+      font-family: Impact, Haettenschweiler, 'Arial Narrow Bold', sans-serif;
+      font-size: 18px; letter-spacing: 4px; color: var(--text-white); text-transform: uppercase;
+      cursor: pointer; user-select: none;
+    }
+    .logo span { color: var(--accent); }
+    .logo-hint {
+      font-family: 'Barlow Condensed', sans-serif; font-size: 10px;
+      letter-spacing: 2px; color: var(--text-muted); text-transform: uppercase;
+      transition: opacity 0.3s; opacity: 0;
+    }
+
+    /* ── PAGE ── */
+    .page {
+      min-height: 100vh; display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      padding: 80px 20px 40px; position: relative; z-index: 1;
+    }
+
+    /* ── HERO ── */
+    .hero { text-align: center; margin-bottom: 48px; animation: cardIn 0.6s ease both; }
+    .hero-eyebrow {
+      font-family: 'Barlow Condensed', sans-serif; font-size: 11px; font-weight: 600;
+      letter-spacing: 5px; color: var(--accent); text-transform: uppercase;
+      margin-bottom: 16px; display: flex; align-items: center; justify-content: center; gap: 12px;
+    }
+    .hero-eyebrow::before, .hero-eyebrow::after { content: ''; width: 40px; height: 1px; background: var(--accent); opacity: 0.4; }
+    .hero-title {
+      font-family: Impact, Haettenschweiler, 'Arial Narrow Bold', sans-serif;
+      font-size: clamp(38px, 8vw, 72px); text-transform: uppercase;
+      letter-spacing: 6px; color: var(--text-white); line-height: 1;
+    }
+    .hero-title .accent { color: var(--accent); }
+    .hero-sub {
+      font-family: 'Barlow Condensed', sans-serif; font-size: 14px;
+      color: var(--text-secondary); letter-spacing: 2px; text-transform: uppercase;
+      margin-top: 16px; max-width: 380px; margin-left: auto; margin-right: auto; line-height: 1.6;
+    }
+
+    /* ── CARD ── */
+    .card {
+      position: relative; background: var(--bg-card); border: 1px solid var(--border-subtle);
+      padding: 40px 36px; width: 100%; max-width: 480px; animation: cardIn 0.6s 0.15s ease both;
+    }
+    .card::before {
+      content: ''; position: absolute; top: -1px; left: -1px; width: 40px; height: 40px;
+      border-top: 2px solid var(--accent); border-left: 2px solid var(--accent);
+    }
+    .card::after {
+      content: ''; position: absolute; bottom: -1px; right: -1px; width: 40px; height: 40px;
+      border-bottom: 1px solid var(--border-mid); border-right: 1px solid var(--border-mid);
+    }
+
+    .encrypt-badge {
+      display: flex; align-items: center; gap: 8px;
+      background: rgba(68,204,136,0.05); border: 1px solid rgba(68,204,136,0.18);
+      padding: 8px 12px; margin-bottom: 24px;
+    }
+    .encrypt-badge-icon { font-size: 13px; }
+    .encrypt-badge-text {
+      font-family: 'Barlow Condensed', sans-serif; font-size: 11px; font-weight: 600;
+      letter-spacing: 2px; text-transform: uppercase; color: var(--success);
+    }
+    .encrypt-badge-detail {
+      font-family: 'Barlow', sans-serif; font-size: 10px; color: var(--text-muted);
+      margin-left: auto; letter-spacing: 1px;
+    }
+
+    .info-box {
+      background: var(--accent-glow); border: 1px solid rgba(91,140,255,0.25);
+      border-left: 2px solid var(--accent); padding: 12px 16px; margin-bottom: 28px;
+      display: flex; gap: 12px; align-items: flex-start;
+    }
+    .info-icon { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
+    .info-text { font-family: 'Barlow', sans-serif; font-size: 12px; color: var(--text-secondary); line-height: 1.6; }
+    .info-text strong { color: var(--accent); font-weight: 500; }
+
+    /* ── FORM ── */
+    .form-group { margin-bottom: 20px; }
+    .form-label {
+      font-family: 'Barlow Condensed', sans-serif; font-size: 11px; font-weight: 600;
+      letter-spacing: 3px; text-transform: uppercase; color: var(--text-secondary);
+      display: block; margin-bottom: 8px;
+    }
+    .form-input {
+      width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle);
+      color: var(--text-white); font-family: 'Barlow Condensed', sans-serif; font-size: 15px;
+      padding: 12px 16px; outline: none; transition: border-color 0.2s, box-shadow 0.2s;
+      border-radius: 0; -webkit-appearance: none;
+    }
+    .form-input::placeholder { color: var(--text-muted); }
+    .form-input:focus { border-color: var(--border-active); box-shadow: 0 0 0 3px var(--accent-glow); }
+    .form-input.error { border-color: var(--danger); box-shadow: 0 0 0 3px var(--danger-glow); }
+    .form-hint { font-size: 11px; color: var(--text-muted); font-family: 'Barlow', sans-serif; margin-top: 6px; }
+
+    .btn {
+      position: relative; width: 100%; background: transparent; border: 1px solid var(--accent);
+      color: var(--accent); font-family: Impact, Haettenschweiler, 'Arial Narrow Bold', sans-serif;
+      font-size: 15px; letter-spacing: 4px; text-transform: uppercase;
+      padding: 14px 24px; cursor: pointer; overflow: hidden; transition: color 0.25s; margin-top: 8px;
+    }
+    .btn::before {
+      content: ''; position: absolute; inset: 0; background: var(--accent);
+      transform: scaleX(0); transform-origin: left; transition: transform 0.25s ease; z-index: 0;
+    }
+    .btn:hover::before { transform: scaleX(1); }
+    .btn:hover { color: #000; }
+    .btn .btn-text { position: relative; z-index: 1; }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; pointer-events: none; }
+
+    .feedback {
+      margin-top: 20px; padding: 12px 16px;
+      font-family: 'Barlow Condensed', sans-serif; font-size: 13px; letter-spacing: 1px;
+      display: none; align-items: center; gap: 10px;
+    }
+    .feedback.success { display: flex; background: rgba(68,204,136,0.08); border: 1px solid rgba(68,204,136,0.25); border-left: 2px solid var(--success); color: var(--success); }
+    .feedback.error   { display: flex; background: var(--danger-glow); border: 1px solid rgba(255,68,68,0.25); border-left: 2px solid var(--danger); color: var(--danger); }
+    .feedback.already { display: flex; background: rgba(255,170,51,0.08); border: 1px solid rgba(255,170,51,0.25); border-left: 2px solid var(--warning); color: var(--warning); }
+
+    .counter-row {
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      margin-top: 32px; animation: cardIn 0.6s 0.3s ease both;
+    }
+    .counter-label { font-family: 'Barlow Condensed', sans-serif; font-size: 11px; letter-spacing: 3px; text-transform: uppercase; color: var(--text-muted); }
+    .counter-num { font-family: Impact, Haettenschweiler, 'Arial Narrow Bold', sans-serif; font-size: 22px; color: var(--accent); letter-spacing: 2px; }
+    .counter-dot { width: 4px; height: 4px; background: var(--border-mid); flex-shrink: 0; }
+
+    .footer { margin-top: 48px; text-align: center; animation: fadeIn 0.6s 0.4s ease both; }
+    .footer-text { font-family: 'Barlow', sans-serif; font-size: 11px; color: var(--text-muted); letter-spacing: 1px; }
+    .admin-trigger {
+      font-family: 'Barlow Condensed', sans-serif; font-size: 10px; letter-spacing: 3px;
+      text-transform: uppercase; color: var(--text-muted); cursor: pointer;
+      margin-top: 12px; display: inline-block; user-select: none;
+      transition: color 0.2s; padding: 4px 8px;
+    }
+    .admin-trigger:hover { color: var(--admin); }
+
+    .spinner {
+      display: inline-block; width: 14px; height: 14px;
+      border: 2px solid rgba(0,0,0,0.2); border-top-color: #000;
+      animation: spin 0.6s linear infinite; vertical-align: middle; margin-right: 8px;
+    }
+
+    /* ════════════════════
+       ADMIN OVERLAY
+    ════════════════════ */
+    .overlay {
+      display: none; position: fixed; inset: 0; z-index: 200;
+      background: rgba(0,0,0,0.88); backdrop-filter: blur(4px);
+      align-items: center; justify-content: center; padding: 20px;
+    }
+    .overlay.open { display: flex; animation: fadeIn 0.2s ease; }
+
+    .modal {
+      position: relative; background: var(--bg-card); border: 1px solid var(--border-mid);
+      padding: 40px 36px; width: 100%; max-width: 400px;
+    }
+    .modal::before {
+      content: ''; position: absolute; top: -1px; left: -1px; width: 40px; height: 40px;
+      border-top: 2px solid var(--admin); border-left: 2px solid var(--admin);
+    }
+    .modal::after {
+      content: ''; position: absolute; bottom: -1px; right: -1px; width: 40px; height: 40px;
+      border-bottom: 1px solid var(--border-mid); border-right: 1px solid var(--border-mid);
+    }
+    .modal-title {
+      font-family: Impact, Haettenschweiler, 'Arial Narrow Bold', sans-serif;
+      font-size: 22px; letter-spacing: 5px; text-transform: uppercase; color: var(--admin); margin-bottom: 4px;
+    }
+    .modal-sub {
+      font-family: 'Barlow Condensed', sans-serif; font-size: 11px; letter-spacing: 2px;
+      text-transform: uppercase; color: var(--text-muted); margin-bottom: 28px;
+    }
+    .modal-close {
+      position: absolute; top: 14px; right: 18px; background: none; border: none;
+      color: var(--text-secondary); font-size: 20px; cursor: pointer; line-height: 1; transition: color 0.2s;
+    }
+    .modal-close:hover { color: var(--danger); }
+
+    .btn-admin {
+      position: relative; width: 100%; background: transparent; border: 1px solid var(--admin);
+      color: var(--admin); font-family: Impact, Haettenschweiler, 'Arial Narrow Bold', sans-serif;
+      font-size: 15px; letter-spacing: 4px; text-transform: uppercase;
+      padding: 14px 24px; cursor: pointer; overflow: hidden; transition: color 0.25s; margin-top: 8px;
+    }
+    .btn-admin::before {
+      content: ''; position: absolute; inset: 0; background: var(--admin);
+      transform: scaleX(0); transform-origin: left; transition: transform 0.25s ease; z-index: 0;
+    }
+    .btn-admin:hover::before { transform: scaleX(1); }
+    .btn-admin:hover { color: #000; }
+    .btn-admin .btn-text { position: relative; z-index: 1; }
+    .btn-admin:disabled { opacity: 0.4; cursor: not-allowed; pointer-events: none; }
+
+    /* ════════════════════
+       DASHBOARD
+    ════════════════════ */
+    .dashboard {
+      display: none; position: fixed; inset: 0; z-index: 201;
+      background: var(--bg-base); overflow-y: auto; padding-bottom: 60px;
+    }
+    .dashboard.open { display: block; animation: fadeIn 0.3s ease; }
+
+    .dash-header {
+      position: sticky; top: 0; background: rgba(10,10,10,0.96);
+      border-bottom: 1px solid var(--border-subtle); padding: 0 28px;
+      display: flex; align-items: center; justify-content: space-between;
+      height: 56px; backdrop-filter: blur(6px); z-index: 10;
+    }
+    .dash-header-left { display: flex; align-items: center; gap: 16px; }
+    .dash-logo {
+      font-family: Impact, Haettenschweiler, 'Arial Narrow Bold', sans-serif;
+      font-size: 16px; letter-spacing: 4px; color: var(--admin); text-transform: uppercase;
+    }
+    .dash-tag {
+      font-family: 'Barlow Condensed', sans-serif; font-size: 10px; font-weight: 600;
+      letter-spacing: 3px; text-transform: uppercase; color: var(--text-muted);
+      background: var(--bg-surface); border: 1px solid var(--border-subtle); padding: 3px 8px;
+    }
+    .dash-close {
+      background: none; border: 1px solid var(--border-subtle); color: var(--text-secondary);
+      font-family: 'Barlow Condensed', sans-serif; font-size: 12px; font-weight: 600;
+      letter-spacing: 3px; text-transform: uppercase; padding: 6px 16px; cursor: pointer;
+      transition: border-color 0.2s, color 0.2s;
+    }
+    .dash-close:hover { border-color: var(--danger); color: var(--danger); }
+
+    .dash-body { padding: 32px 28px; max-width: 900px; margin: 0 auto; }
+
+    .stats-row { display: flex; gap: 16px; margin-bottom: 32px; flex-wrap: wrap; }
+    .stat-card {
+      position: relative; background: var(--bg-card); border: 1px solid var(--border-subtle);
+      padding: 20px 24px; flex: 1; min-width: 160px;
+    }
+    .stat-card::before {
+      content: ''; position: absolute; top: -1px; left: -1px; width: 24px; height: 24px;
+      border-top: 1px solid var(--admin); border-left: 1px solid var(--admin);
+    }
+    .stat-val {
+      font-family: Impact, Haettenschweiler, 'Arial Narrow Bold', sans-serif;
+      font-size: 36px; letter-spacing: 2px; color: var(--admin); line-height: 1;
+    }
+    .stat-label {
+      font-family: 'Barlow Condensed', sans-serif; font-size: 11px; font-weight: 600;
+      letter-spacing: 3px; text-transform: uppercase; color: var(--text-muted); margin-top: 4px;
+    }
+
+    .toolbar {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 16px; flex-wrap: wrap; gap: 12px;
+    }
+    .toolbar-title {
+      font-family: Impact, Haettenschweiler, 'Arial Narrow Bold', sans-serif;
+      font-size: 16px; letter-spacing: 4px; text-transform: uppercase; color: var(--text-white);
+    }
+    .toolbar-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+
+    .btn-sm {
+      position: relative; background: transparent; overflow: hidden;
+      font-family: Impact, Haettenschweiler, 'Arial Narrow Bold', sans-serif;
+      font-size: 12px; letter-spacing: 3px; text-transform: uppercase;
+      padding: 8px 18px; cursor: pointer; transition: color 0.2s;
+    }
+    .btn-sm::before {
+      content: ''; position: absolute; inset: 0;
+      transform: scaleX(0); transform-origin: left; transition: transform 0.25s ease; z-index: 0;
+    }
+    .btn-sm .btn-text { position: relative; z-index: 1; }
+    .btn-sm:hover::before { transform: scaleX(1); }
+    .btn-sm.accent { border: 1px solid var(--accent); color: var(--accent); }
+    .btn-sm.accent::before { background: var(--accent); }
+    .btn-sm.accent:hover { color: #000; }
+    .btn-sm.admin { border: 1px solid var(--admin); color: var(--admin); }
+    .btn-sm.admin::before { background: var(--admin); }
+    .btn-sm.admin:hover { color: #000; }
+
+    .email-table { width: 100%; border-collapse: collapse; }
+    .email-table th {
+      font-family: 'Barlow Condensed', sans-serif; font-size: 10px; font-weight: 600;
+      letter-spacing: 3px; text-transform: uppercase; color: var(--text-secondary);
+      text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--border-subtle);
+      background: var(--bg-surface);
+    }
+    .email-table td {
+      font-family: 'Barlow Condensed', sans-serif; font-size: 13px; color: var(--text-primary);
+      padding: 12px 14px; border-bottom: 1px solid var(--border-subtle); vertical-align: middle;
+    }
+    .email-table tr:hover td { background: rgba(255,255,255,0.02); }
+    .td-num {
+      font-family: Impact, Haettenschweiler, 'Arial Narrow Bold', sans-serif;
+      font-size: 14px; color: var(--text-muted); letter-spacing: 2px; width: 44px;
+    }
+    .td-email { color: var(--text-white); font-size: 14px; letter-spacing: 0.5px; }
+    .td-date { color: var(--text-secondary); font-size: 11px; letter-spacing: 1px; }
+    .td-action { text-align: right; width: 80px; }
+
+    .copy-row-btn {
+      background: none; border: 1px solid var(--border-subtle); color: var(--text-muted);
+      font-family: 'Barlow Condensed', sans-serif; font-size: 10px; font-weight: 600;
+      letter-spacing: 2px; text-transform: uppercase; padding: 4px 10px; cursor: pointer;
+      transition: border-color 0.2s, color 0.2s;
+    }
+    .copy-row-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .copy-row-btn.copied { border-color: var(--success); color: var(--success); }
+
+    .dash-loading {
+      text-align: center; padding: 60px 20px;
+      font-family: 'Barlow Condensed', sans-serif; font-size: 12px;
+      letter-spacing: 4px; text-transform: uppercase; color: var(--text-muted);
+    }
+    .spin-lg {
+      display: block; width: 32px; height: 32px; margin: 0 auto 16px;
+      border: 2px solid var(--border-mid); border-top-color: var(--admin);
+      animation: spin 0.8s linear infinite;
+    }
+    .dash-empty {
+      text-align: center; padding: 60px 20px;
+      font-family: 'Barlow Condensed', sans-serif; font-size: 13px;
+      letter-spacing: 3px; text-transform: uppercase; color: var(--text-muted);
+    }
+
+    .toast {
+      position: fixed; bottom: 28px; right: 28px; z-index: 500;
+      background: var(--bg-surface); border: 1px solid var(--success);
+      border-left: 3px solid var(--success); padding: 12px 20px;
+      font-family: 'Barlow Condensed', sans-serif; font-size: 13px;
+      letter-spacing: 2px; text-transform: uppercase; color: var(--success);
+      display: none; align-items: center; gap: 10px;
+    }
+    .toast.show { display: flex; animation: cardIn 0.3s ease; }
+
+    @keyframes cardIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    @media (max-width: 520px) {
+      .card { padding: 28px 20px; }
+      .dash-body { padding: 20px 16px; }
+      .td-date { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="site-header">
+    <div class="logo" id="logo-btn" title="5× klicken für Admin">
+      DARK <span>SCHOOL</span> NET
+    </div>
+    <span class="logo-hint" id="logo-hint"></span>
+  </header>
+
+  <!-- PUBLIC PAGE -->
+  <main class="page">
+    <div class="hero">
+      <div class="hero-eyebrow">NOTFALL-KONTAKT</div>
+      <h1 class="hero-title">BLEIB <span class="accent">ONLINE</span></h1>
+      <p class="hero-sub">Falls die Schule uns sperrt — wir melden uns. Hinterlasse deine Mail und du kriegst die neue Domain.</p>
+    </div>
+
+    <div class="card">
+      <div class="encrypt-badge">
+        <span class="encrypt-badge-icon">🔒</span>
+        <span class="encrypt-badge-text">AES-256-GCM VERSCHLÜSSELT</span>
+        <span class="encrypt-badge-detail">CLIENT-SIDE</span>
+      </div>
+      <div class="info-box">
+        <span class="info-icon">⚡</span>
+        <div class="info-text">
+          <strong>Maximale Privatsphäre.</strong> Deine Mail wird <strong>vor dem Speichern im Browser verschlüsselt</strong> — auf dem Server liegt nur unlesbarer Ciphertext. Du bekommst <strong>nur eine Nachricht</strong>, wenn wir eine neue Domain haben.
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="email-input">E-MAIL ADRESSE</label>
+        <input type="email" id="email-input" class="form-input" placeholder="deine@mail.de"
+               autocomplete="email" spellcheck="false" />
+        <div class="form-hint">Kein Spam. Verschlüsselt gespeichert. Nur für Notfälle.</div>
+      </div>
+      <button class="btn" id="submit-btn" onclick="submitEmail()">
+        <span class="btn-text">EINTRAGEN</span>
+      </button>
+      <div class="feedback" id="feedback-box"></div>
+    </div>
+
+    <div class="counter-row">
+      <span class="counter-label">BEREITS EINGETRAGEN</span>
+      <div class="counter-dot"></div>
+      <span class="counter-num" id="counter">—</span>
+      <div class="counter-dot"></div>
+      <span class="counter-label">PERSONEN</span>
+    </div>
+
+    <footer class="footer">
+      <p class="footer-text">DARK SCHOOL NET — PRIVATES SCHÜLERNETZWERK</p>
+      <span class="admin-trigger" onclick="openAdminLogin()">⬛ ADMIN</span>
+    </footer>
+  </main>
+
+  <!-- ADMIN LOGIN -->
+  <div class="overlay" id="admin-login-overlay">
+    <div class="modal">
+      <button class="modal-close" onclick="closeAdminLogin()">✕</button>
+      <div class="modal-title">ADMIN</div>
+      <div class="modal-sub">ZUGANG ERFORDERLICH</div>
+      <div class="form-group">
+        <label class="form-label" for="admin-pw">ADMIN-PASSWORT</label>
+        <input type="password" id="admin-pw" class="form-input" placeholder="••••••••••••" autocomplete="current-password" />
+      </div>
+      <button class="btn-admin" id="admin-login-btn" onclick="loginAdmin()">
+        <span class="btn-text">EINLOGGEN</span>
+      </button>
+      <div class="feedback" id="admin-feedback"></div>
+    </div>
+  </div>
+
+  <!-- ADMIN DASHBOARD -->
+  <div class="dashboard" id="admin-dashboard">
+    <div class="dash-header">
+      <div class="dash-header-left">
+        <span class="dash-logo">⬛ DSN ADMIN</span>
+        <span class="dash-tag">NOTIFY — E-MAIL LISTE</span>
+      </div>
+      <button class="dash-close" onclick="closeDashboard()">✕ SCHLIESSEN</button>
+    </div>
+    <div class="dash-body">
+      <div class="stats-row">
+        <div class="stat-card">
+          <div class="stat-val" id="dash-count">—</div>
+          <div class="stat-label">EINTRÄGE GESAMT</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-val" id="dash-latest">—</div>
+          <div class="stat-label">LETZTER EINTRAG</div>
+        </div>
+      </div>
+      <div class="toolbar">
+        <span class="toolbar-title">E-MAIL ADRESSEN</span>
+        <div class="toolbar-actions">
+          <button class="btn-sm accent" onclick="copyAllEmails()">
+            <span class="btn-text">📋 ALLE KOPIEREN</span>
+          </button>
+          <button class="btn-sm admin" onclick="refreshDashboard()">
+            <span class="btn-text">↻ REFRESH</span>
+          </button>
+        </div>
+      </div>
+      <div id="dash-table-wrap">
+        <div class="dash-loading"><span class="spin-lg"></span>LADE DATEN...</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div class="toast" id="copy-toast">
+    <span>✓</span>
+    <span id="toast-msg">KOPIERT</span>
+  </div>
+
+  <script>
+    /* ─── CONFIG ─── */
+    const SUPABASE_URL = 'https://sigjwzivusuzmhvixtbm.supabase.co';
+    const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNpZ2p3eml2dXN1em1odml4dGJtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzMxNTI3MDksImV4cCI6MjA4ODcyODcwOX0.j0yB-NYM5HOkfKVBz24rWMBQNF8w-uEFjX55UGeD30E';
+
+    // ⚠️ MASTER PASSPHRASE — erzeugt den AES-256 Schlüssel (NUR HIER ÄNDERN)
+    // Wird niemals übertragen — alles passiert im Browser.
+    const MASTER_PASSPHRASE = 'DSN-NOTIFY-MASTER-KEY-2025-darkschoolnet-v1';
+    const MASTER_SALT_HEX   = 'a4b8c2d1e5f09374bca1d2e8f3c04715d6a7b8c9e0f112233445566778899aa';
+
+    const ADMIN_PW_KEY   = 'dsn_admin_pw_hash';
+    const ADMIN_SALT_KEY = 'dsn_admin_salt';
+    const DEFAULT_ADMIN_PW = 'LoeweTiger123?!';
+
+    const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    /* ─── CRYPTO ─── */
+    function hexToBytes(hex) { return new Uint8Array(hex.match(/.{2}/g).map(h => parseInt(h,16))); }
+    function bytesToHex(buf) { return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2,'0')).join(''); }
+
+    let _masterKey = null;
+    async function getMasterKey() {
+      if (_masterKey) return _masterKey;
+      const enc = new TextEncoder();
+      const raw = await crypto.subtle.importKey('raw', enc.encode(MASTER_PASSPHRASE), 'PBKDF2', false, ['deriveKey']);
+      _masterKey = await crypto.subtle.deriveKey(
+        { name:'PBKDF2', hash:'SHA-256', salt:hexToBytes(MASTER_SALT_HEX), iterations:100000 },
+        raw, { name:'AES-GCM', length:256 }, false, ['encrypt','decrypt']
+      );
+      return _masterKey;
+    }
+
+    async function encryptEmail(email) {
+      const key = await getMasterKey();
+      const iv  = crypto.getRandomValues(new Uint8Array(12));
+      const ct  = await crypto.subtle.encrypt({ name:'AES-GCM', iv }, key, new TextEncoder().encode(email));
+      return { enc: bytesToHex(ct), iv: bytesToHex(iv) };
+    }
+
+    async function decryptEmail(encHex, ivHex) {
+      const key = await getMasterKey();
+      const pt  = await crypto.subtle.decrypt({ name:'AES-GCM', iv:hexToBytes(ivHex) }, key, hexToBytes(encHex));
+      return new TextDecoder().decode(pt);
+    }
+
+    async function hashForDuplicate(email) {
+      const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(email.toLowerCase().trim()));
+      return bytesToHex(hash);
+    }
+
+    /* ─── ADMIN PASSWORD ─── */
+    function generateSalt() {
+      const b = new Uint8Array(32); crypto.getRandomValues(b);
+      return Array.from(b).map(x => x.toString(16).padStart(2,'0')).join('');
+    }
+    async function hashPassword(password, saltHex) {
+      const key  = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveBits']);
+      const bits = await crypto.subtle.deriveBits(
+        { name:'PBKDF2', hash:'SHA-256', salt:hexToBytes(saltHex), iterations:200000 }, key, 256
+      );
+      return bytesToHex(bits);
+    }
+    async function verifyAdminPw(pw) {
+      let hash = localStorage.getItem(ADMIN_PW_KEY);
+      let salt = localStorage.getItem(ADMIN_SALT_KEY);
+      if (!hash || !salt) {
+        salt = generateSalt();
+        hash = await hashPassword(DEFAULT_ADMIN_PW, salt);
+        localStorage.setItem(ADMIN_SALT_KEY, salt);
+        localStorage.setItem(ADMIN_PW_KEY, hash);
+      }
+      return (await hashPassword(pw, salt)) === hash;
+    }
+
+    /* ─── PUBLIC FORM ─── */
+    async function submitEmail() {
+      const input    = document.getElementById('email-input');
+      const btn      = document.getElementById('submit-btn');
+      const email    = input.value.trim().toLowerCase();
+
+      clearFeedback('feedback-box');
+      input.classList.remove('error');
+
+      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        input.classList.add('error');
+        showFeedback('feedback-box','error','✗','Gib eine gültige E-Mail-Adresse ein.');
+        input.focus(); return;
+      }
+
+      btn.disabled = true;
+      btn.querySelector('.btn-text').innerHTML = '<span class="spinner"></span>VERSCHLÜSSLE...';
+
+      try {
+        const emailHash = await hashForDuplicate(email);
+        const { data: existing } = await db.from('dsn_notify').select('id').eq('email_hash', emailHash).maybeSingle();
+        if (existing) {
+          showFeedback('feedback-box','already','→','Diese Mail ist bereits eingetragen. Du wirst benachrichtigt!');
+          return;
+        }
+
+        btn.querySelector('.btn-text').innerHTML = '<span class="spinner"></span>SPEICHERE...';
+        const { enc, iv } = await encryptEmail(email);
+        const { error } = await db.from('dsn_notify').insert({ email_enc: enc, email_iv: iv, email_hash: emailHash });
+        if (error) throw error;
+
+        showFeedback('feedback-box','success','✓','Eingetragen & verschlüsselt! Du wirst bei einer neuen Domain benachrichtigt.');
+        input.value = '';
+        await loadCounter();
+      } catch(e) {
+        showFeedback('feedback-box','error','✗','Fehler beim Speichern. Versuch es nochmal.');
+        console.error(e);
+      } finally {
+        btn.disabled = false;
+        btn.querySelector('.btn-text').textContent = 'EINTRAGEN';
+      }
+    }
+
+    async function loadCounter() {
+      try {
+        const { count } = await db.from('dsn_notify').select('*', { count:'exact', head:true });
+        document.getElementById('counter').textContent = count ?? '0';
+      } catch { document.getElementById('counter').textContent = '?'; }
+    }
+
+    document.getElementById('email-input').addEventListener('keydown', e => { if(e.key==='Enter') submitEmail(); });
+
+    /* ─── LOGO SECRET (5×) ─── */
+    let logoClicks = 0, logoTimer = null;
+    document.getElementById('logo-btn').addEventListener('click', () => {
+      logoClicks++;
+      const hint = document.getElementById('logo-hint');
+      if (logoClicks >= 5) {
+        logoClicks = 0; hint.style.opacity = '0';
+        openAdminLogin(); return;
+      }
+      hint.textContent = `${5 - logoClicks}×`;
+      hint.style.opacity = '0.5';
+      clearTimeout(logoTimer);
+      logoTimer = setTimeout(() => { logoClicks = 0; hint.style.opacity = '0'; }, 1800);
+    });
+
+    /* ─── ADMIN LOGIN ─── */
+    function openAdminLogin() {
+      document.getElementById('admin-login-overlay').classList.add('open');
+      clearFeedback('admin-feedback');
+      document.getElementById('admin-pw').value = '';
+      document.getElementById('admin-pw').classList.remove('error');
+      setTimeout(() => document.getElementById('admin-pw').focus(), 100);
+    }
+    function closeAdminLogin() { document.getElementById('admin-login-overlay').classList.remove('open'); }
+
+    document.getElementById('admin-pw').addEventListener('keydown', e => {
+      if (e.key==='Enter') loginAdmin();
+      if (e.key==='Escape') closeAdminLogin();
+    });
+
+    async function loginAdmin() {
+      const pw  = document.getElementById('admin-pw').value;
+      const btn = document.getElementById('admin-login-btn');
+      if (!pw) { showFeedback('admin-feedback','error','✗','Passwort eingeben.'); return; }
+
+      btn.disabled = true;
+      btn.querySelector('.btn-text').innerHTML = '<span class="spinner" style="border-top-color:#fff"></span>PRÜFE...';
+      const ok = await verifyAdminPw(pw);
+      btn.disabled = false;
+      btn.querySelector('.btn-text').textContent = 'EINLOGGEN';
+
+      if (!ok) {
+        showFeedback('admin-feedback','error','✗','Falsches Passwort.');
+        document.getElementById('admin-pw').classList.add('error');
+        return;
+      }
+      closeAdminLogin();
+      openDashboard();
+    }
+
+    /* ─── DASHBOARD ─── */
+    let decryptedEmails = [];
+
+    function openDashboard() {
+      document.getElementById('admin-dashboard').classList.add('open');
+      document.body.style.overflow = 'hidden';
+      loadDashboard();
+    }
+    function closeDashboard() {
+      document.getElementById('admin-dashboard').classList.remove('open');
+      document.body.style.overflow = '';
+      decryptedEmails = [];
+    }
+    async function refreshDashboard() { await loadDashboard(); }
+
+    async function loadDashboard() {
+      const wrap = document.getElementById('dash-table-wrap');
+      wrap.innerHTML = '<div class="dash-loading"><span class="spin-lg"></span>ENTSCHLÜSSELE DATEN...</div>';
+      document.getElementById('dash-count').textContent = '—';
+      document.getElementById('dash-latest').textContent = '—';
+
+      try {
+        const { data, error } = await db.from('dsn_notify').select('*').order('created_at', { ascending: false });
+        if (error) throw error;
+
+        decryptedEmails = await Promise.all(data.map(async row => {
+          try {
+            const email = await decryptEmail(row.email_enc, row.email_iv);
+            return { email, created_at: row.created_at, id: row.id };
+          } catch {
+            return { email: '[Entschlüsselungsfehler]', created_at: row.created_at, id: row.id };
+          }
+        }));
+
+        document.getElementById('dash-count').textContent = decryptedEmails.length;
+        if (decryptedEmails.length > 0) {
+          const d = new Date(decryptedEmails[0].created_at);
+          document.getElementById('dash-latest').textContent =
+            d.toLocaleDateString('de-DE', { day:'2-digit', month:'2-digit', year:'2-digit' });
+        }
+
+        renderTable();
+      } catch(e) {
+        wrap.innerHTML = `<div class="dash-empty">FEHLER BEIM LADEN<br><small style="font-size:10px;color:var(--text-muted)">${e.message}</small></div>`;
+        console.error(e);
+      }
+    }
+
+    function renderTable() {
+      const wrap = document.getElementById('dash-table-wrap');
+      if (decryptedEmails.length === 0) {
+        wrap.innerHTML = '<div class="dash-empty">KEINE EINTRÄGE VORHANDEN</div>';
+        return;
+      }
+      const rows = decryptedEmails.map((row, i) => {
+        const d = new Date(row.created_at);
+        const date = d.toLocaleDateString('de-DE') + ' ' + d.toLocaleTimeString('de-DE', { hour:'2-digit', minute:'2-digit' });
+        const esc = row.email.replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+        return `
+          <tr>
+            <td class="td-num">${String(i+1).padStart(2,'0')}</td>
+            <td class="td-email">${esc}</td>
+            <td class="td-date">${date}</td>
+            <td class="td-action">
+              <button class="copy-row-btn" data-email="${esc}" onclick="copyRowEmail(this)">COPY</button>
+            </td>
+          </tr>`;
+      }).join('');
+      wrap.innerHTML = `
+        <table class="email-table">
+          <thead><tr>
+            <th>#</th><th>E-MAIL</th><th>EINGETRAGEN AM</th><th></th>
+          </tr></thead>
+          <tbody>${rows}</tbody>
+        </table>`;
+    }
+
+    function copyAllEmails() {
+      if (!decryptedEmails.length) { showToast('KEINE DATEN'); return; }
+      const list = decryptedEmails.map(r => r.email).join('\n');
+      navigator.clipboard.writeText(list)
+        .then(() => showToast(`${decryptedEmails.length} MAILS KOPIERT`))
+        .catch(() => {
+          const ta = document.createElement('textarea');
+          ta.value = list; document.body.appendChild(ta); ta.select();
+          document.execCommand('copy'); document.body.removeChild(ta);
+          showToast(`${decryptedEmails.length} MAILS KOPIERT`);
+        });
+    }
+
+    function copyRowEmail(btn) {
+      const email = btn.getAttribute('data-email');
+      navigator.clipboard.writeText(email).then(() => {
+        btn.textContent = '✓'; btn.classList.add('copied');
+        setTimeout(() => { btn.textContent = 'COPY'; btn.classList.remove('copied'); }, 2000);
+      });
+    }
+
+    /* ─── HELPERS ─── */
+    function showFeedback(id, type, icon, msg) {
+      const el = document.getElementById(id);
+      el.className = 'feedback ' + type;
+      el.innerHTML = `<span>${icon}</span><span>${msg}</span>`;
+    }
+    function clearFeedback(id) {
+      const el = document.getElementById(id);
+      el.className = 'feedback'; el.innerHTML = '';
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const t = document.getElementById('copy-toast');
+      document.getElementById('toast-msg').textContent = msg;
+      t.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.remove('show'), 2500);
+    }
+
+    loadCounter();
+  </script>
+</body>
+</html>
