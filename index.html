@@ -103,26 +103,28 @@
       border-bottom: 1px solid var(--border-mid); border-right: 1px solid var(--border-mid);
     }
 
-    .encrypt-badge {
-      display: flex; align-items: center; gap: 8px;
-      background: rgba(68,204,136,0.05); border: 1px solid rgba(68,204,136,0.18);
-      padding: 8px 12px; margin-bottom: 24px;
+    /* ── INFO TOGGLE ── */
+    .info-toggle-row {
+      display: flex; align-items: center; justify-content: flex-end;
+      margin-bottom: 20px;
     }
-    .encrypt-badge-icon { font-size: 13px; }
-    .encrypt-badge-text {
+    .info-toggle-btn {
+      display: flex; align-items: center; gap: 6px;
+      background: none; border: 1px solid var(--border-mid); color: var(--text-secondary);
       font-family: 'Barlow Condensed', sans-serif; font-size: 11px; font-weight: 600;
-      letter-spacing: 2px; text-transform: uppercase; color: var(--success);
+      letter-spacing: 2px; text-transform: uppercase; padding: 5px 12px;
+      cursor: pointer; transition: border-color 0.2s, color 0.2s;
     }
-    .encrypt-badge-detail {
-      font-family: 'Barlow', sans-serif; font-size: 10px; color: var(--text-muted);
-      margin-left: auto; letter-spacing: 1px;
-    }
+    .info-toggle-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .info-toggle-btn .iti { font-style: normal; font-size: 13px; }
 
     .info-box {
       background: var(--accent-glow); border: 1px solid rgba(91,140,255,0.25);
-      border-left: 2px solid var(--accent); padding: 12px 16px; margin-bottom: 28px;
-      display: flex; gap: 12px; align-items: flex-start;
+      border-left: 2px solid var(--accent); padding: 12px 16px; margin-bottom: 20px;
+      display: none; gap: 12px; align-items: flex-start;
+      animation: cardIn 0.2s ease;
     }
+    .info-box.open { display: flex; }
     .info-icon { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
     .info-text { font-family: 'Barlow', sans-serif; font-size: 12px; color: var(--text-secondary); line-height: 1.6; }
     .info-text strong { color: var(--accent); font-weight: 500; }
@@ -180,12 +182,21 @@
     .footer { margin-top: 48px; text-align: center; animation: fadeIn 0.6s 0.4s ease both; }
     .footer-text { font-family: 'Barlow', sans-serif; font-size: 11px; color: var(--text-muted); letter-spacing: 1px; }
     .admin-trigger {
-      font-family: 'Barlow Condensed', sans-serif; font-size: 10px; letter-spacing: 3px;
-      text-transform: uppercase; color: var(--text-muted); cursor: pointer;
-      margin-top: 12px; display: inline-block; user-select: none;
-      transition: color 0.2s; padding: 4px 8px;
+      position: relative; overflow: hidden;
+      font-family: Impact, Haettenschweiler, 'Arial Narrow Bold', sans-serif;
+      font-size: 12px; letter-spacing: 3px; text-transform: uppercase;
+      color: var(--admin); cursor: pointer; margin-top: 16px; display: inline-block;
+      user-select: none; border: 1px solid rgba(204,68,255,0.35);
+      padding: 7px 18px; transition: color 0.25s, border-color 0.25s;
+      background: rgba(204,68,255,0.04);
     }
-    .admin-trigger:hover { color: var(--admin); }
+    .admin-trigger::before {
+      content: ''; position: absolute; inset: 0; background: var(--admin);
+      transform: scaleX(0); transform-origin: left; transition: transform 0.25s ease; z-index: 0;
+    }
+    .admin-trigger:hover::before { transform: scaleX(1); }
+    .admin-trigger:hover { color: #000; border-color: var(--admin); }
+    .admin-trigger span { position: relative; z-index: 1; }
 
     .spinner {
       display: inline-block; width: 14px; height: 14px;
@@ -355,6 +366,16 @@
     .copy-row-btn:hover { border-color: var(--accent); color: var(--accent); }
     .copy-row-btn.copied { border-color: var(--success); color: var(--success); }
 
+    .del-row-btn {
+      background: none; border: 1px solid var(--border-subtle); color: var(--text-muted);
+      font-family: 'Barlow Condensed', sans-serif; font-size: 10px; font-weight: 600;
+      letter-spacing: 2px; text-transform: uppercase; padding: 4px 10px; cursor: pointer;
+      transition: border-color 0.2s, color 0.2s, background 0.2s; margin-left: 6px;
+    }
+    .del-row-btn:hover { border-color: var(--danger); color: var(--danger); background: var(--danger-glow); }
+    .del-row-btn.deleting { opacity: 0.4; pointer-events: none; }
+    .td-action { text-align: right; white-space: nowrap; width: 130px; }
+
     .dash-loading {
       text-align: center; padding: 60px 20px;
       font-family: 'Barlow Condensed', sans-serif; font-size: 12px;
@@ -410,12 +431,12 @@
     </div>
 
     <div class="card">
-      <div class="encrypt-badge">
-        <span class="encrypt-badge-icon">🔒</span>
-        <span class="encrypt-badge-text">AES-256-GCM VERSCHLÜSSELT</span>
-        <span class="encrypt-badge-detail">CLIENT-SIDE</span>
+      <div class="info-toggle-row">
+        <button class="info-toggle-btn" onclick="toggleInfo(this)" aria-expanded="false">
+          <span class="iti">🔒</span> WIE FUNKTIONIERT DAS?
+        </button>
       </div>
-      <div class="info-box">
+      <div class="info-box" id="info-box">
         <span class="info-icon">⚡</span>
         <div class="info-text">
           <strong>Maximale Privatsphäre.</strong> Deine Mail wird <strong>vor dem Speichern im Browser verschlüsselt</strong> — auf dem Server liegt nur unlesbarer Ciphertext. Du bekommst <strong>nur eine Nachricht</strong>, wenn wir eine neue Domain haben.
@@ -443,7 +464,7 @@
 
     <footer class="footer">
       <p class="footer-text">DARK SCHOOL NET — PRIVATES SCHÜLERNETZWERK</p>
-      <span class="admin-trigger" onclick="openAdminLogin()">⬛ ADMIN</span>
+      <span class="admin-trigger" onclick="openAdminLogin()"><span>⬛ ADMIN ZUGANG</span></span>
     </footer>
   </main>
 
@@ -742,12 +763,13 @@
         const date = d.toLocaleDateString('de-DE') + ' ' + d.toLocaleTimeString('de-DE', { hour:'2-digit', minute:'2-digit' });
         const esc = row.email.replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
         return `
-          <tr>
+          <tr id="row-${row.id}">
             <td class="td-num">${String(i+1).padStart(2,'0')}</td>
             <td class="td-email">${esc}</td>
             <td class="td-date">${date}</td>
             <td class="td-action">
               <button class="copy-row-btn" data-email="${esc}" onclick="copyRowEmail(this)">COPY</button>
+              <button class="del-row-btn" data-id="${row.id}" onclick="deleteRow(this)">✕</button>
             </td>
           </tr>`;
       }).join('');
@@ -779,6 +801,39 @@
         btn.textContent = '✓'; btn.classList.add('copied');
         setTimeout(() => { btn.textContent = 'COPY'; btn.classList.remove('copied'); }, 2000);
       });
+    }
+
+    async function deleteRow(btn) {
+      const id = btn.getAttribute('data-id');
+      if (!confirm('Eintrag wirklich löschen?')) return;
+      btn.classList.add('deleting');
+      btn.textContent = '...';
+      try {
+        const { error } = await db.from('dsn_notify').delete().eq('id', id);
+        if (error) throw error;
+        const row = document.getElementById('row-' + id);
+        if (row) {
+          row.style.transition = 'opacity 0.3s, transform 0.3s';
+          row.style.opacity = '0'; row.style.transform = 'translateX(16px)';
+          setTimeout(() => row.remove(), 300);
+        }
+        decryptedEmails = decryptedEmails.filter(r => r.id !== id);
+        document.getElementById('dash-count').textContent = decryptedEmails.length;
+        await loadCounter();
+        showToast('EINTRAG GELÖSCHT');
+      } catch(e) {
+        btn.classList.remove('deleting'); btn.textContent = '✕';
+        showToast('FEHLER BEIM LÖSCHEN');
+        console.error(e);
+      }
+    }
+
+    function toggleInfo(btn) {
+      const box = document.getElementById('info-box');
+      const open = box.classList.toggle('open');
+      btn.setAttribute('aria-expanded', open);
+      btn.style.borderColor = open ? 'var(--accent)' : '';
+      btn.style.color = open ? 'var(--accent)' : '';
     }
 
     /* ─── HELPERS ─── */
